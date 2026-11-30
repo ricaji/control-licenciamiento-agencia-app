@@ -27,8 +27,15 @@ input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);b
 button{cursor:pointer}
 button.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
 button.sm{padding:4px 8px;font-size:.8rem}
-.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
-table{width:100%;border-collapse:collapse;min-width:2000px}
+.tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:scroll;max-height:calc(100vh - 280px);min-height:260px}
+.tw::-webkit-scrollbar{width:14px;height:14px}
+.tw::-webkit-scrollbar-track{background:#eef1f6}
+.tw::-webkit-scrollbar-thumb{background:#9aa6bd;border-radius:8px;border:3px solid #eef1f6}
+.tw{scrollbar-width:auto;scrollbar-color:#9aa6bd #eef1f6}
+.zoom{display:flex;align-items:center;gap:6px;margin-left:auto}
+.zoom input[type=range]{padding:0;width:120px}
+#tbl{width:100%;border-collapse:collapse;min-width:2000px;zoom:var(--z,1)}
+#tbl thead th{position:sticky;top:0;z-index:2}
 th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:.9rem}
 th{background:#fafbfd;color:var(--mut);font-weight:600;cursor:pointer;white-space:nowrap}
 tr:last-child td{border-bottom:0}
@@ -78,9 +85,15 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
     <button id="btnImp">Importar Excel</button>
     <button id="btnDelAll" style="color:#fff;background:var(--bad);border-color:var(--bad)" hidden>Borrar todas</button>
     <input type="file" id="fileImp" accept=".xlsx,.xls,.csv" hidden>
+    <div class="zoom" title="Zoom de la tabla">
+      <button class="sm" id="zOut" type="button">−</button>
+      <input type="range" id="zR" min="40" max="150" step="10" value="100">
+      <button class="sm" id="zIn" type="button">+</button>
+      <button class="sm" id="zVal" type="button" title="Restablecer">100%</button>
+    </div>
   </div>
   <div class="tw">
-    <table>
+    <table id="tbl">
       <thead><tr>
         <th data-k="nombre">Nombre del software</th><th data-k="serie">Serie</th><th data-k="fabricante">Fabricante</th><th data-k="cantidad">Cantidad</th><th data-k="anio">Año</th><th data-k="activacion">Fecha de activación</th><th data-k="tiempo">Tiempo de licencia</th><th data-k="vencimiento">Fecha de vencimiento</th><th data-k="contrato">Contrato asociado</th><th data-k="proveedor">Proveedor</th><th data-k="valorUnit">Valor unitario</th><th data-k="valorTotal">Valor total</th><th data-k="estado">Estado</th><th data-k="avencer">A vencer</th><th data-k="renovacion">Renovación</th><th data-k="nuevoContrato">Nuevo contrato</th><th>Claves</th><th></th>
       </tr></thead>
@@ -89,6 +102,18 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
     <div class="empty" id="empty" hidden>No hay licencias registradas. Usa “Nueva licencia” para agregar la primera.</div>
   </div>
 </main>
+<script>
+(function(){
+  var r=document.getElementById('zR'),t=document.getElementById('tbl'),v=document.getElementById('zVal');
+  function set(n){n=Math.max(40,Math.min(150,n));r.value=n;t.style.setProperty('--z',n/100);v.textContent=n+'%';try{localStorage.setItem('lic_zoom',n)}catch(e){}}
+  r.oninput=function(){set(+r.value)};
+  document.getElementById('zOut').onclick=function(){set(+r.value-10)};
+  document.getElementById('zIn').onclick=function(){set(+r.value+10)};
+  v.onclick=function(){set(100)};
+  var g=100;try{g=+localStorage.getItem('lic_zoom')||100}catch(e){}
+  set(g);
+})();
+</script>
 <footer>Los datos se guardan en la nube (Firebase). Puedes exportar a Excel para respaldar.</footer>
 
 <dialog id="dlg">
