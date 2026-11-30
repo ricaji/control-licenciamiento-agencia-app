@@ -11,7 +11,7 @@ const utc = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 const hoy = utc(ymd);
 const dow = new Date(hoy).getUTCDay(); // 1=lun, 3=mie, 5=vie
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const dias = l => (l.vencimiento ? Math.round((utc(l.vencimiento) - hoy) / 864e5) : null);
+const dias = l => (l.vencimiento && !/perpetu/i.test(l.tiempo || '') ? Math.round((utc(l.vencimiento) - hoy) / 864e5) : null);
 
 const snap = await db.collection('licencias').get();
 const lics = snap.docs.map(d => ({ id: d.id, ...d.data() }));
