@@ -130,9 +130,17 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
     <p style="margin:0;font-size:.8rem;color:var(--mut)">El estado y “A vencer” se calculan solos con la fecha de vencimiento.</p>
     <div class="acts">
       <button type="button" id="btnCancel">Cancelar</button>
-      <button class="pri" type="submit">Guardar</button>
+      <button class="pri" type="submit" id="bSave">Guardar</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="dlgH" style="width:min(1000px,96vw)">
+  <div style="padding:20px;display:grid;gap:12px">
+    <h2 id="hTitle" style="margin:0">Historial de renovaciones</h2>
+    <div style="overflow:auto;max-height:60vh"><table style="min-width:900px;width:100%;border-collapse:collapse"><thead><tr><th>Renovada el</th><th>Por</th><th>Serie</th><th>Contrato</th><th>Proveedor</th><th>Activación</th><th>Vencimiento</th><th>Cantidad</th><th>Valor total</th><th>Claves</th></tr></thead><tbody id="hTb"></tbody></table></div>
+    <div class="acts"><button type="button" id="hCerrar">Cerrar</button></div>
+  </div>
 </dialog>
 
 <script type="module">
@@ -141,7 +149,7 @@ const $=s=>document.querySelector(s);
 const me=await Auth.guard();
 if(me){
 const canEdit=Auth.can('lic');
-let data=[],sort={k:'vencimiento',d:1},editId=null;
+let data=[],sort={k:'vencimiento',d:1},editId=null,modo='edit';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const aviso=t=>alert(t);
 const NUM=['cantidad','anio','valorUnit','valorTotal','_d'];
@@ -164,7 +172,7 @@ function render(){
     <td><span class="badge ${l._e}">${lbl[l._e]}</span></td><td>${esc(venc(l))}</td>
     <td>${esc(l.renovacion)}</td><td>${esc(l.nuevoContrato)}</td>
     <td class="clv" data-v="${esc(l.claves)}" title="Clic para ver u ocultar">${l.claves?'••••••':''}</td>
-    <td>${canEdit?`<button class="sm" data-edit="${l.id}">Editar</button>${Auth.can('lic_borrar')?` <button class="sm" data-del="${l.id}">Borrar</button>`:''}`:''}</td></tr>`).join('');
+    <td>${(l.historial&&l.historial.length)?`<button class="sm" data-hist="${l.id}" title="Licencias anteriores">Historial (${l.historial.length})</button> `:''}${canEdit?`<button class="sm" data-edit="${l.id}">Editar</button> <button class="sm pri" data-ren="${l.id}">Renovar</button>${Auth.can('lic_borrar')?` <button class="sm" data-del="${l.id}">Borrar</button>`:''}`:''}</td></tr>`).join('');
   $('#empty').hidden=rows.length>0;
   const c={vigente:0,porvencer:0,vencido:0};data.forEach(l=>{const e=estado(l);if(e in c)c[e]++});
   $('#stats').innerHTML=`<div class="stat"><b>${data.length}</b><span>Total licencias</span></div>
@@ -179,18 +187,38 @@ function calc(e){
 }
 function edit(id){
   if(!canEdit)return;
-  editId=id;const l=data.find(x=>x.id===id)||{};
-  $('#dTitle').textContent=id?'Editar licencia':'Nueva licencia';
+  editId=id;modo='edit';const l=data.find(x=>x.id===id)||{};
+  $('#dTitle').textContent=id?'Editar licencia':'Nueva licencia';$('#bSave').textContent='Guardar';
   const f=$('#frm');f.reset();
   for(const k of ['nombre','serie','fabricante','cantidad','anio','activacion','tiempo','vencimiento','contrato','proveedor','valorUnit','renovacion','nuevoContrato','claves'])if(l[k]!==undefined)f.elements[k].value=l[k];
   calc({target:{}});
   $('#dlg').showModal();
 }
+function renovar(id){
+  if(!canEdit)return;
+  editId=id;modo='ren';const l=data.find(x=>x.id===id);if(!l)return;
+  $('#dTitle').textContent='Renovar licencia: '+l.nombre;$('#bSave').textContent='Renovar';
+  const f=$('#frm');f.reset();
+  for(const k of ['nombre','serie','fabricante','cantidad','tiempo','contrato','proveedor','valorUnit'])if(l[k]!==undefined)f.elements[k].value=l[k];
+  if(l.nuevoContrato)f.elements.contrato.value=l.nuevoContrato;
+  calc({target:{}});
+  $('#dlg').showModal();
+}
+function historial(id){
+  const l=data.find(x=>x.id===id);if(!l)return;
+  $('#hTitle').textContent='Historial de renovaciones: '+l.nombre;
+  $('#hTb').innerHTML=[...(l.historial||[])].reverse().map(h=>`<tr><td>${esc((h.fechaRenovacion||'').slice(0,10))}</td><td>${esc(h.renovadoPor)}</td><td>${esc(h.serie)}</td><td>${esc(h.contrato)}</td><td>${esc(h.proveedor)}</td><td>${esc(h.activacion)}</td><td>${esc(h.vencimiento)}</td><td>${esc(h.cantidad)}</td><td>${money(h.valorTotal)}</td><td>${esc(h.claves)}</td></tr>`).join('');
+  $('#dlgH').showModal();
+}
+$('#hCerrar').onclick=()=>$('#dlgH').close();
 $('#tb').onclick=async e=>{
   const cv=e.target.closest('.clv');
   if(cv&&cv.dataset.v){cv.textContent=cv.textContent==='••••••'?cv.dataset.v:'••••••';return}
-  const b=e.target.closest('button');if(!b||!canEdit)return;
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.hist){historial(b.dataset.hist);return}
+  if(!canEdit)return;
   if(b.dataset.edit)edit(b.dataset.edit);
+  else if(b.dataset.ren)renovar(b.dataset.ren);
   else if(b.dataset.del&&Auth.can('lic_borrar')&&confirm('¿Eliminar esta licencia?')){
     try{await Auth.licencias.remove(b.dataset.del);data=data.filter(x=>x.id!==b.dataset.del);render()}
     catch(x){aviso('No se pudo eliminar (¿sin permiso?).')}
@@ -207,7 +235,13 @@ $('#btnCancel').onclick=()=>$('#dlg').close();
 $('#frm').onsubmit=async e=>{
   const o=Object.fromEntries(new FormData(e.target));
   o.valorTotal=String(total(o));
-  const l=editId?{...data.find(x=>x.id===editId),...o}:{...o,id:crypto.randomUUID()};
+  let l;
+  if(modo==='ren'){
+    const ant=data.find(x=>x.id===editId);
+    if(ant.vencimiento&&o.vencimiento<=ant.vencimiento&&!confirm('La nueva fecha de vencimiento ('+o.vencimiento+') no es posterior a la anterior ('+ant.vencimiento+'). ¿Renovar de todas formas?')){e.preventDefault();return}
+    const {id:_i,historial:hist,...prev}=ant;
+    l={...ant,...o,id:editId,renovacion:'Sí',nuevoContrato:'',historial:[...(hist||[]),{...prev,fechaRenovacion:new Date().toISOString(),renovadoPor:me.nombre||me.cc}]};
+  }else l=editId?{...data.find(x=>x.id===editId),...o}:{...o,id:crypto.randomUUID()};
   try{
     await Auth.licencias.save(l);
     data=editId?data.map(x=>x.id===editId?l:x):[...data,l];
