@@ -88,6 +88,7 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
       <option value="vigente">Vigente</option>
       <option value="porvencer">Por vencer (≤30 días)</option>
       <option value="vencido">Vencido</option>
+      <option value="perpetua">Perpetua</option>
     </select>
     <button class="pri" id="btnNuevo">+ Nueva licencia</button>
     <button id="btnCsv">Exportar Excel</button>
@@ -185,9 +186,9 @@ function render(){
     <td class="clv" data-v="${esc(l.claves)}" title="Clic para ver u ocultar">${l.claves?'••••••':''}</td>
     <td>${(l.historial&&l.historial.length)?`<button class="sm" data-hist="${l.id}" title="Licencias anteriores">Historial (${l.historial.length})</button> `:''}${canEdit?`<button class="sm" data-edit="${l.id}">Editar</button> <button class="sm pri" data-ren="${l.id}">Renovar</button>${Auth.can('lic_borrar')?` <button class="sm" data-del="${l.id}">Borrar</button>`:''}`:''}</td></tr>`).join('');
   $('#empty').hidden=rows.length>0;
-  const c={vigente:0,porvencer:0,vencido:0};data.forEach(l=>{const e=estado(l);if(e in c)c[e]++});
+  const c={vigente:0,porvencer:0,vencido:0,perpetua:0};data.forEach(l=>{const e=estado(l);if(e in c)c[e]++});
   const card=(f,n,c,t)=>`<button type="button" class="stat${filtro===f?' on':''}" data-f="${f}"><b${c?` style="color:var(--${c})"`:''}>${n}</b><span>${t}</span></button>`;
-  $('#stats').innerHTML=card('',data.length,'','Total licencias')+card('vigente',c.vigente,'ok','Vigentes')+card('porvencer',c.porvencer,'warn','Por vencer (≤30 días)')+card('vencido',c.vencido,'bad','Vencidas');
+  $('#stats').innerHTML=card('',data.length,'','Total licencias')+card('vigente',c.vigente,'ok','Vigentes')+card('porvencer',c.porvencer,'warn','Por vencer (≤30 días)')+card('vencido',c.vencido,'bad','Vencidas')+card('perpetua',c.perpetua,'pri','Perpetuas');
   $('#fEstado').value=filtro;
 }
 function calc(e){
