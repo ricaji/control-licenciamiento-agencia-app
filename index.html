@@ -22,6 +22,10 @@ header p{margin:4px 0 0;opacity:.85;font-size:.9rem}
 main{max-width:1150px;margin:0 auto;padding:20px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat{cursor:pointer;text-align:left;font:inherit;color:inherit;transition:background .15s,border-color .15s}
+.stat:hover{border-color:var(--ok)}
+.stat.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.stat.on span,.stat.on b{color:#fff!important}
 .stat b{display:block;font-size:1.7rem}
 .stat span{color:var(--mut);font-size:.85rem}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
@@ -100,7 +104,7 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
   <div class="tw">
     <table id="tbl">
       <thead><tr>
-        <th data-k="nombre">Nombre del software</th><th data-k="serie">Serie</th><th data-k="fabricante">Fabricante</th><th data-k="cantidad">Cantidad</th><th data-k="anio">Año</th><th data-k="activacion">Fecha de activación</th><th data-k="tiempo">Tiempo de licencia</th><th data-k="vencimiento">Fecha de vencimiento</th><th data-k="contrato">Contrato asociado</th><th data-k="proveedor">Proveedor</th><th data-k="valorUnit">Valor unitario</th><th data-k="valorTotal">Valor total</th><th data-k="estado">Estado</th><th data-k="avencer">A vencer</th><th data-k="renovacion">Renovación</th><th data-k="nuevoContrato">Nuevo contrato</th><th>Claves</th><th></th>
+        <th data-k="nombre">Nombre del software</th><th data-k="descripcion">Descripción</th><th data-k="serie">Serie</th><th data-k="fabricante">Fabricante</th><th data-k="cantidad">Cantidad</th><th data-k="anio">Año</th><th data-k="activacion">Fecha de activación</th><th data-k="tiempo">Tiempo de licencia</th><th data-k="vencimiento">Fecha de vencimiento</th><th data-k="contrato">Contrato asociado</th><th data-k="proveedor">Proveedor</th><th data-k="valorUnit">Valor unitario</th><th data-k="valorTotal">Valor total</th><th data-k="estado">Estado</th><th data-k="avencer">A vencer</th><th data-k="renovacion">Renovación</th><th data-k="nuevoContrato">Nuevo contrato</th><th>Claves</th><th></th>
       </tr></thead>
       <tbody id="tb"></tbody>
     </table>
@@ -125,6 +129,7 @@ footer{text-align:center;color:var(--mut);font-size:.8rem;padding:20px}
   <form id="frm" method="dialog">
     <h2 id="dTitle">Nueva licencia</h2>
     <label>Nombre del software<input name="nombre" required></label>
+    <label>Descripción<textarea name="descripcion" rows="3" placeholder="Descripción de la licencia"></textarea></label>
     <div class="row"><label>Serie<input name="serie"></label><label>Fabricante<input name="fabricante"></label></div>
     <div class="row3"><label>Cantidad<input type="number" name="cantidad" min="0" value="1"></label><label>Año<input type="number" name="anio" min="1990" max="2100"></label><label>Tiempo de licencia<input name="tiempo" placeholder="Ej. 12 meses o Perpetua"></label></div>
     <div class="row"><label>Fecha de activación<input type="date" name="activacion"></label><label>Fecha de vencimiento<input type="date" name="vencimiento"></label></div>
@@ -154,7 +159,7 @@ const $=s=>document.querySelector(s);
 const me=await Auth.guard();
 if(me){
 const canEdit=Auth.can('lic');
-let data=[],sort={k:'vencimiento',d:1},editId=null,modo='edit';
+let filtro='',data=[],sort={k:'vencimiento',d:1},editId=null,modo='edit';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const aviso=t=>alert(t);
 const NUM=['cantidad','anio','valorUnit','valorTotal','_d'];
@@ -167,12 +172,12 @@ const money=v=>v===''||v==null||isNaN(v)?'':Number(v).toLocaleString('es-CO');
 const total=l=>(Number(l.cantidad)||0)*(Number(l.valorUnit)||0);
 const venc=l=>{const d=dias(l);return d===null?'':d<0?'Vencida hace '+(-d)+' d':d===0?'Vence hoy':d+' días'};
 function render(){
-  const q=$('#q').value.toLowerCase(),fe=$('#fEstado').value;
+  const q=$('#q').value.toLowerCase(),fe=filtro;
   const k=sort.k==='estado'?'_e':sort.k==='avencer'?'_d':sort.k;
   let rows=data.map(l=>({...l,valorTotal:total(l),_e:estado(l),_d:dias(l)??1e9})).filter(l=>(!fe||l._e===fe)&&JSON.stringify(l).toLowerCase().includes(q));
   rows.sort((a,b)=>{const x=a[k]??'',y=b[k]??'';return (NUM.includes(k)?(Number(x)||0)-(Number(y)||0):String(x).localeCompare(String(y),'es',{numeric:true}))*sort.d});
   $('#tb').innerHTML=rows.map(l=>`<tr>
-    <td><span class="sem ${sem(l)}">${esc(l.nombre)}</span></td><td>${esc(l.serie)}</td><td>${esc(l.fabricante)}</td><td>${esc(l.cantidad)}</td><td>${esc(l.anio)}</td>
+    <td><span class="sem ${sem(l)}">${esc(l.nombre)}</span></td><td style="min-width:240px;white-space:pre-wrap">${esc(l.descripcion)}</td><td>${esc(l.serie)}</td><td>${esc(l.fabricante)}</td><td>${esc(l.cantidad)}</td><td>${esc(l.anio)}</td>
     <td>${esc(l.activacion)}</td><td>${esc(l.tiempo)}</td><td>${esc(l.vencimiento)}</td><td>${esc(l.contrato)}</td><td>${esc(l.proveedor)}</td>
     <td>${money(l.valorUnit)}</td><td>${money(l.valorTotal)}</td>
     <td><span class="badge ${l._e}">${lbl[l._e]}</span></td><td>${esc(venc(l))}</td>
@@ -181,10 +186,9 @@ function render(){
     <td>${(l.historial&&l.historial.length)?`<button class="sm" data-hist="${l.id}" title="Licencias anteriores">Historial (${l.historial.length})</button> `:''}${canEdit?`<button class="sm" data-edit="${l.id}">Editar</button> <button class="sm pri" data-ren="${l.id}">Renovar</button>${Auth.can('lic_borrar')?` <button class="sm" data-del="${l.id}">Borrar</button>`:''}`:''}</td></tr>`).join('');
   $('#empty').hidden=rows.length>0;
   const c={vigente:0,porvencer:0,vencido:0};data.forEach(l=>{const e=estado(l);if(e in c)c[e]++});
-  $('#stats').innerHTML=`<div class="stat"><b>${data.length}</b><span>Total licencias</span></div>
-   <div class="stat"><b style="color:var(--ok)">${c.vigente}</b><span>Vigentes</span></div>
-   <div class="stat"><b style="color:var(--warn)">${c.porvencer}</b><span>Por vencer (≤30 días)</span></div>
-   <div class="stat"><b style="color:var(--bad)">${c.vencido}</b><span>Vencidas</span></div>`;
+  const card=(f,n,c,t)=>`<button type="button" class="stat${filtro===f?' on':''}" data-f="${f}"><b${c?` style="color:var(--${c})"`:''}>${n}</b><span>${t}</span></button>`;
+  $('#stats').innerHTML=card('',data.length,'','Total licencias')+card('vigente',c.vigente,'ok','Vigentes')+card('porvencer',c.porvencer,'warn','Por vencer (≤30 días)')+card('vencido',c.vencido,'bad','Vencidas');
+  $('#fEstado').value=filtro;
 }
 function calc(e){
   const f=$('#frm').elements;
@@ -196,7 +200,7 @@ function edit(id){
   editId=id;modo='edit';const l=data.find(x=>x.id===id)||{};
   $('#dTitle').textContent=id?'Editar licencia':'Nueva licencia';$('#bSave').textContent='Guardar';
   const f=$('#frm');f.reset();
-  for(const k of ['nombre','serie','fabricante','cantidad','anio','activacion','tiempo','vencimiento','contrato','proveedor','valorUnit','renovacion','nuevoContrato','claves'])if(l[k]!==undefined)f.elements[k].value=l[k];
+  for(const k of ['nombre','descripcion','serie','fabricante','cantidad','anio','activacion','tiempo','vencimiento','contrato','proveedor','valorUnit','renovacion','nuevoContrato','claves'])if(l[k]!==undefined)f.elements[k].value=l[k];
   calc({target:{}});
   $('#dlg').showModal();
 }
@@ -205,7 +209,7 @@ function renovar(id){
   editId=id;modo='ren';const l=data.find(x=>x.id===id);if(!l)return;
   $('#dTitle').textContent='Renovar licencia: '+l.nombre;$('#bSave').textContent='Renovar';
   const f=$('#frm');f.reset();
-  for(const k of ['nombre','serie','fabricante','cantidad','tiempo','contrato','proveedor','valorUnit'])if(l[k]!==undefined)f.elements[k].value=l[k];
+  for(const k of ['nombre','descripcion','serie','fabricante','cantidad','tiempo','contrato','proveedor','valorUnit'])if(l[k]!==undefined)f.elements[k].value=l[k];
   if(l.nuevoContrato)f.elements.contrato.value=l.nuevoContrato;
   calc({target:{}});
   $('#dlg').showModal();
@@ -256,13 +260,14 @@ $('#frm').onsubmit=async e=>{
   }catch(x){aviso('No se pudo guardar (¿sin permiso?).')}
 };
 $('#frm').oninput=calc;
-$('#q').oninput=render;$('#fEstado').onchange=render;
+$('#q').oninput=render;$('#fEstado').onchange=()=>{filtro=$('#fEstado').value;render()};
+$('#stats').onclick=e=>{const b=e.target.closest('.stat');if(!b)return;filtro=b.dataset.f;render()};
 document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{
   sort=sort.k===th.dataset.k?{k:sort.k,d:-sort.d}:{k:th.dataset.k,d:1};render();
 });
-const HDR=[['nombre','Nombre del software'],['serie','SERIE'],['fabricante','Fabricante'],['cantidad','Cantidad'],['anio','Año'],['activacion','Fecha de activación'],['tiempo','Tiempo de licencia'],['vencimiento','Fecha de Vencimiento'],['contrato','Contrato asociado'],['proveedor','Proveedor'],['valorUnit','Valor Unitario'],['valorTotal','Valor total'],['estado','Estado'],['avencer','A VENCER'],['renovacion','Renovación'],['nuevoContrato','Nuevo contrato'],['claves','CLAVES']];
+const HDR=[['nombre','Nombre del software'],['descripcion','Descripción'],['serie','SERIE'],['fabricante','Fabricante'],['cantidad','Cantidad'],['anio','Año'],['activacion','Fecha de activación'],['tiempo','Tiempo de licencia'],['vencimiento','Fecha de Vencimiento'],['contrato','Contrato asociado'],['proveedor','Proveedor'],['valorUnit','Valor Unitario'],['valorTotal','Valor total'],['estado','Estado'],['avencer','A VENCER'],['renovacion','Renovación'],['nuevoContrato','Nuevo contrato'],['claves','CLAVES']];
 const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const ALIAS={nombre:'nombre',nombredelsoftware:'nombre',software:'nombre',serie:'serie',fabricante:'fabricante',cantidad:'cantidad',ano:'anio',fechadeactivacion:'activacion',activacion:'activacion',tiempodelicencia:'tiempo',tiempo:'tiempo',fechadevencimiento:'vencimiento',vencimiento:'vencimiento',contratoasociado:'contrato',contrato:'contrato',proveedor:'proveedor',valorunitario:'valorUnit',renovacion:'renovacion',nuevocontrato:'nuevoContrato',claves:'claves',clave:'claves'};
+const ALIAS={nombre:'nombre',nombredelsoftware:'nombre',descripcion:'descripcion',software:'nombre',serie:'serie',fabricante:'fabricante',cantidad:'cantidad',ano:'anio',fechadeactivacion:'activacion',activacion:'activacion',tiempodelicencia:'tiempo',tiempo:'tiempo',fechadevencimiento:'vencimiento',vencimiento:'vencimiento',contratoasociado:'contrato',contrato:'contrato',proveedor:'proveedor',valorunitario:'valorUnit',renovacion:'renovacion',nuevocontrato:'nuevoContrato',claves:'claves',clave:'claves'};
 const pad=n=>String(n).padStart(2,'0');
 function fecha(v){
   if(v instanceof Date){const t=new Date(v.getTime()+12*36e5);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())}
