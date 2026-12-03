@@ -167,7 +167,7 @@ const NUM=['cantidad','anio','valorUnit','valorTotal','_d'];
 const perp=l=>/perpetu/i.test(l.tiempo||'');
 const dias=l=>l.vencimiento&&!perp(l)?Math.ceil((new Date(l.vencimiento+'T00:00:00')-new Date().setHours(0,0,0,0))/864e5):null;
 const sem=l=>{const d=dias(l);return d===null?'':d<90?'sr':d<=180?'sa':'sv'};
-function estado(l){if(perp(l))return 'perpetua';const d=dias(l);return d===null?'sinfecha':d<0?'vencido':d<=30?'porvencer':'vigente'}
+function estado(l){if(perp(l))return 'perpetua';const d=dias(l);return d===null?'perpetua':d<0?'vencido':d<=30?'porvencer':'vigente'}
 const lbl={vigente:'Vigente',porvencer:'Por vencer',vencido:'Vencido',sinfecha:'Sin fecha',perpetua:'Perpetua'};
 const money=v=>v===''||v==null||isNaN(v)?'':Number(v).toLocaleString('es-CO');
 const total=l=>(Number(l.cantidad)||0)*(Number(l.valorUnit)||0);
@@ -179,7 +179,7 @@ function render(){
   rows.sort((a,b)=>{const x=a[k]??'',y=b[k]??'';return (NUM.includes(k)?(Number(x)||0)-(Number(y)||0):String(x).localeCompare(String(y),'es',{numeric:true}))*sort.d});
   $('#tb').innerHTML=rows.map(l=>`<tr>
     <td><span class="sem ${sem(l)}">${esc(l.nombre)}</span></td><td style="min-width:240px;white-space:pre-wrap">${esc(l.descripcion)}</td><td>${esc(l.serie)}</td><td>${esc(l.fabricante)}</td><td>${esc(l.cantidad)}</td><td>${esc(l.anio)}</td>
-    <td>${esc(l.activacion)}</td><td>${esc(l.tiempo)}</td><td>${esc(l.vencimiento)}</td><td>${esc(l.contrato)}</td><td>${esc(l.proveedor)}</td>
+    <td>${esc(l.activacion)}</td><td>${esc(l.tiempo)}</td><td>${esc(estado(l)==='perpetua'?'':l.vencimiento)}</td><td>${esc(l.contrato)}</td><td>${esc(l.proveedor)}</td>
     <td>${money(l.valorUnit)}</td><td>${money(l.valorTotal)}</td>
     <td><span class="badge ${l._e}">${lbl[l._e]}</span></td><td>${esc(venc(l))}</td>
     <td>${esc(l.renovacion)}</td><td>${esc(l.nuevoContrato)}</td>
@@ -246,6 +246,7 @@ $('#btnCancel').onclick=()=>$('#dlg').close();
 $('#frm').onsubmit=async e=>{
   const o=Object.fromEntries(new FormData(e.target));
   if(!o.vencimiento&&!perp(o)){e.preventDefault();aviso('Indica la fecha de vencimiento (o escribe "Perpetua" en Tiempo de licencia).');return}
+  if(perp(o))o.vencimiento='';
   o.valorTotal=String(total(o));
   let l;
   if(modo==='ren'){
@@ -314,6 +315,7 @@ $('#fileImp').onchange=e=>{
           o[k]=k==='activacion'||k==='vencimiento'?fecha(v):['cantidad','anio','valorUnit'].includes(k)?num(v):String(v??'').trim();
         }
         if(!o.anio&&o.activacion)o.anio=o.activacion.slice(0,4);
+        if(perp(o))o.vencimiento='';
         o.valorTotal=String(total(o));
         if(o.nombre&&(o.vencimiento||perp(o)))nuevos.push(o);else omit++;
       });
